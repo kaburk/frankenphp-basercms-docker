@@ -1,0 +1,49 @@
+{
+    frankenphp {
+        # Worker モード有効化（パフォーマンス向上）
+        # ※baserCMS セットアップ完了後に有効化してください
+        worker {
+            file /var/www/html/webroot/index.php
+            # file /var/www/html/webroot/frankenphp-worker.php
+            num 2
+        }
+    }
+    order php_server before file_server
+}
+
+:80 {
+    # ドキュメントルートを baserCMS の webroot に設定
+    root * /var/www/html/webroot
+
+    # gzip 圧縮を有効化
+    encode gzip
+
+    # セキュリティヘッダー（本番環境推奨）
+    header {
+        # クリックジャッキング対策
+        X-Frame-Options "SAMEORIGIN"
+        # MIME タイプスニッフィング防止
+        X-Content-Type-Options "nosniff"
+        # XSS フィルタ有効化（レガシーブラウザ用）
+        X-XSS-Protection "1; mode=block"
+        # リファラーポリシー
+        Referrer-Policy "strict-origin-when-cross-origin"
+        # 機能ポリシー（不要な機能を制限）
+        Permissions-Policy "geolocation=(), microphone=(), camera=()"
+        # サーバー情報を隠蔽
+        -Server
+    }
+
+    # PHP サーバー設定（Worker モード有効化済み）
+    php_server
+
+    # 静的ファイルを先に処理
+    file_server
+
+    # ログ設定（オプション）
+    log {
+        output stdout
+        format console
+        level INFO
+    }
+}

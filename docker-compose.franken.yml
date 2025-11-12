@@ -1,0 +1,90 @@
+services:
+  franken-app:
+    # ビルドコンテキストをプロジェクトルートにし Dockerfile は frankenphp/ 配下を指定
+    build:
+      context: ..
+      dockerfile: frankenphp/Dockerfile
+      # 開発環境用に Xdebug 有効化（デフォルト: development）
+      # 本番環境の場合は BUILD_TARGET=base を環境変数で指定
+      target: ${BUILD_TARGET:-development}
+    container_name: franken-app
+    # ローカル開発はソースをマウントして即時反映
+    volumes:
+      - ../:/var/www/html
+      # アップロードファイルを永続化（named volume で保護）
+      # - files-data:/var/www/html/webroot/files
+      # ログファイルも永続化（オプション）
+      # - logs-data:/var/www/html/logs
+    ports:
+      - "8080:80"
+    environment:
+      # baserCMS インストール時に利用。CakePHP の DB 設定はインストーラ or app_local.php で反映
+      DB_HOST: franken-db
+      DB_USERNAME: baser
+      DB_PASSWORD: baser
+      DB_DATABASE: baser
+      DB_PORT: 3306
+      # 開発環境: development / 本番環境: production
+      APP_ENV: ${APP_ENV:-development}
+      # Xdebug 設定（development ステージ時は自動有効化）
+      XDEBUG_MODE: ${XDEBUG_MODE:-debug}
+      XDEBUG_CONFIG: client_host=host.docker.internal
+      # Worker モード有効化（baserCMS セットアップ完了後に 1 に変更）
+      FRANKENPHP_WORKER: ${FRANKENPHP_WORKER:-0}
+    depends_on:
+      - franken-db
+    # healthcheck は任意。インストール前は 200 が返らない場合有
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://localhost"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+
+  franken-db:
+    image: mysql:8.4
+    container_name: franken-db
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci --mysql-native-password=ON
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: baser
+      MYSQL_USER: baser
+      MYSQL_PASSWORD: baser
+    volumes:
+      - franken-db-data:/var/lib/mysql
+    ports:
+      - "3307:3306"  # 既存 mysql:8.0 (3306) とポート衝突を避けるためホスト側 3307
+
+  franken-mail:
+    image: axllent/mailpit:latest
+    container_name: franken-mail
+    ports:
+      - "8025:8025" # UI
+      - "1026:1025" # SMTP
+    restart: unless-stopped
+
+  franken-adminer:
+    image: adminer:latest
+    container_name: franken-adminer
+    ports:
+      - "8081:8080"  # Adminer UI
+    environment:
+      ADMINER_DEFAULT_SERVER: franken-db
+    depends_on:
+      - franken-db
+    restart: unless-stopped
+
+volumes:
+  franken-db-data:
+  # アップロードファイルの永続化
+  # files-data:
+  # ログファイルの永続化（オプション）
+  # logs-data:
+
+# 使い方:
+#  1) docker compose -f docker-compose.franken.yml build
+#  2) docker compose -f docker-compose.franken.yml up -d
+#  3) http://localhost:8080 にアクセスしインストールウィザード実行
+#     DBホスト: franken-db / ユーザー: baser / パス: baser / DB名: baser / ポート: 3306
+#  書き込み権限が必要な場合:
+#     docker exec franken-app chown -R www-data:www-data tmp logs webroot/files
+#     docker exec franken-app chmod -R 775 tmp logs webroot/files
