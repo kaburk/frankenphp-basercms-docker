@@ -2,11 +2,11 @@
     frankenphp {
         # Worker モード有効化（パフォーマンス向上）
         # ※baserCMS セットアップ完了後に有効化してください
-        worker {
-            file /var/www/html/webroot/index.php
-            # file /var/www/html/webroot/frankenphp-worker.php
-            num 2
-        }
+        # worker {
+        #     file /var/www/html/webroot/index.php
+        #     # file /var/www/html/webroot/frankenphp-worker.php
+        #     num 2
+        # }
     }
     order php_server before file_server
 }

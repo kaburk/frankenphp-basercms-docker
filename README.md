@@ -24,8 +24,17 @@ FrankenPHP (Caddy + PHP) を使用した baserCMS 5.2 の Docker 開発環境で
 ### 1. コンテナ起動
 
 ```bash
-# プロジェクトルートで実行
-cd /Volumes/Projects/basercms52
+# プロジェクトルート(作業するフォルダ)で実行
+cd {プロジェクトルート}
+
+# 公式サイトからbaserCMSを取得
+wget https://basercms.net/packages/download_exec/basercms-5.2.0.zip
+
+# 解凍
+unzip basercms-5.2.0.zip
+
+# FrankenPHPで動作させるための設定ファイルを取得
+git clone git@github.com:kaburk/frankenphp-basercms-docker.git frankenphp
 
 # 開発環境（Xdebug + Mailpit 有効）
 docker compose -f frankenphp/docker-compose.franken.yml up -d --build
